@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>ثبت تمرینات ورزشی</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#182235;--muted:#687386;--accent:#d5a640;--line:#e4e8ef;--navy:#101827}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;font-size:14px}
+header{background:var(--navy);color:white;padding:22px 16px 18px}header h1{font-size:21px;margin:0 0 7px}header p{margin:0;color:#c7ced9;font-size:12px}
+main{max-width:850px;margin:auto;padding:14px}.tabs{display:flex;gap:7px;overflow:auto;margin:0 0 14px}.tabs button{white-space:nowrap}
+button,.btn{border:0;border-radius:10px;padding:11px 14px;background:var(--navy);color:#fff;font:inherit;cursor:pointer}
+button.secondary{background:#edf0f5;color:var(--ink)}button.gold{background:var(--accent);color:#1d2430}button.danger{background:#b93d46}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;margin-bottom:13px;box-shadow:0 2px 8px #15223808}
+h2{font-size:17px;margin:0 0 13px}h3{font-size:14px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{color:var(--muted);font-size:12px}
+input,select,textarea{width:100%;border:1px solid #d8dee8;border-radius:9px;padding:11px;background:white;color:var(--ink);font:inherit;min-width:0}
+textarea{min-height:70px;resize:vertical}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.muted{color:var(--muted);font-size:12px}.hidden{display:none!important}
+.session{border:1px solid var(--line);border-radius:11px;padding:12px;margin:9px 0}.session-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.exercise{background:#f7f8fa;border-radius:9px;padding:10px;margin-top:8px}.setrow{display:grid;grid-template-columns:36px 1fr 1fr 1fr;gap:6px;align-items:center;margin:6px 0}.setrow input{padding:8px}.pill{display:inline-block;background:#f3ead5;color:#765516;border-radius:20px;padding:5px 9px;font-size:11px}
+canvas{width:100%;height:230px;display:block} .stat{font-size:22px;font-weight:bold;margin-top:5px}
+@media(max-width:520px){.grid{grid-template-columns:1fr 1fr}.setrow{grid-template-columns:25px 1fr 1fr 1fr}.setrow input{font-size:12px;padding:8px 5px}}
+@page{size:A5 portrait;margin:10mm}
+@media print{body{background:white!important;color:#000!important;font-size:10px}header,.tabs,.no-print,button{display:none!important}main{padding:0;max-width:none}.card{box-shadow:none;border:0;padding:3px;margin:0}.session{break-inside:avoid;border:1px solid #bbb;padding:7px;margin:6px 0}.exercise{background:white;border:1px solid #ddd;padding:6px}.muted,label{color:#333!important}.print-title{display:block!important}#history{display:block!important}#history .card{display:block!important}}
+.print-title{display:none}
+</style>
+</head>
+<body>
+<header><h1>ثبت تمرینات ورزشی</h1><p>ثبت جلسات، مقایسه عملکرد و مشاهده روند پیشرفت</p></header>
+<main>
+<div class="tabs no-print">
+<button data-tab="entry">ثبت جلسه</button><button class="secondary" data-tab="history">جلسات قبلی</button><button class="secondary" data-tab="charts">نمودار پیشرفت</button><button class="secondary" data-tab="compare">مقایسه جلسات</button><button class="secondary" data-tab="backup">پشتیبان‌گیری</button>
+</div>
+<section id="entry">
+<div class="card">
+<h2>جلسه جدید</h2>
+<div class="grid">
+<div class="field"><label>تاریخ جلسه</label><input id="date" type="date"></div>
+<div class="field"><label>وضعیت</label><select id="status"><option value="تمرین">تمرین</option><option value="استراحت">استراحت</option></select></div>
+<div class="field full"><label>توضیحات جلسه</label><textarea id="sessionNote" placeholder="مثلاً انرژی، خواب یا توضیحات جلسه..."></textarea></div>
+</div>
+</div>
+<div class="card" id="exerciseCard">
+<h2>حرکات و ست‌ها</h2>
+<div class="grid">
+<div class="field full"><label>نام حرکت</label><input id="exerciseName" list="exerciseNames" placeholder="مثلاً پرس سینه"><datalist id="exerciseNames"></datalist></div>
+<div class="field"><label>تعداد ست</label><input id="setCount" type="number" min="1" max="20" value="3"></div>
+</div>
+<div class="actions"><button class="gold" id="addExercise">افزودن حرکت</button></div>
+<div id="draftExercises"></div>
+<div class="actions"><button id="saveSession">ذخیره جلسه</button><button class="secondary" id="clearDraft">پاک کردن فرم</button></div>
+<p class="muted">وزنه را به کیلوگرم و تعداد تکرار را وارد کن. برای حرکت بدون وزنه، عدد صفر بگذار.</p>
+</div>
+</section>
+<section id="history" class="hidden">
+<div class="card"><h2>جلسات ثبت‌شده</h2><div class="actions no-print"><button class="secondary" onclick="window.print()">چاپ گزارش A5 / PDF</button></div><div id="sessionList"></div></div>
+</section>
+<section id="charts" class="hidden">
+<div class="card"><h2>نمودار پیشرفت حرکت</h2><div class="field"><label>انتخاب حرکت</label><select id="chartExercise"></select></div><p class="muted">بیشترین وزنه ثبت‌شده در هر جلسه برای حرکت انتخاب‌شده</p><canvas id="chart" width="700" height="260"></canvas><div id="chartSummary" class="muted"></div></div>
+</section>
+<section id="compare" class="hidden">
+<div class="card"><h2>مقایسه دو جلسه</h2>
+<div class="grid">
+<div class="field"><label>جلسه اول</label><select id="compareA"></select></div>
+<div class="field"><label>جلسه دوم</label><select id="compareB"></select></div>
+</div>
+<div id="comparisonResult" class="session" style="margin-top:12px">برای مقایسه، دو جلسه را انتخاب کن.</div>
+</div></section>
+<section id="backup" class="hidden">
+<div class="card"><h2>پشتیبان‌گیری اطلاعات</h2><p>اطلاعات در حافظه همین مرورگر ذخیره می‌شود. برای جلوگیری از ازدست‌رفتن اطلاعات، هر چند وقت یک‌بار فایل پشتیبان بگیر.</p><div class="actions"><button id="export">دانلود نسخه پشتیبان</button><label class="btn secondary" for="importFile">بازیابی نسخه پشتیبان</label><input id="importFile" type="file" accept="application/json" class="hidden"></div><p class="muted">پاک کردن داده‌های مرورگر یا تعویض گوشی ممکن است اطلاعات را حذف کند؛ فایل پشتیبان را در جای امن نگه دار.</p></div>
+</section>
+</main>
+<script>
+const KEY='gym-progress-data-v1';let data=[];let draft=[];
+try{data=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(data))data=[]}catch(e){data=[]}
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+$('date').value=today();
+function persist(){const raw=JSON.stringify(data);try{localStorage.setItem(KEY,raw)}catch(e){alert('فضای ذخیره مرورگر پر شده است؛ لطفاً نسخه پشتیبان بگیر.')}try{const req=indexedDB.open('GymProgressDB',1);req.onupgradeneeded=()=>req.result.createObjectStore('records');req.onsuccess=()=>{const db=req.result;const tx=db.transaction('records','readwrite');tx.objectStore('records').put(raw,'sessions');tx.oncomplete=()=>db.close()}}catch(e){}renderAll()} 
+// بازیابی نسخه IndexedDB در صورتی که حافظه معمولی خالی باشد
+try{const req=indexedDB.open('GymProgressDB',1);req.onupgradeneeded=()=>req.result.createObjectStore('records');req.onsuccess=()=>{const db=req.result;const q=db.transaction('records').objectStore('records').get('sessions');q.onsuccess=()=>{if(!localStorage.getItem(KEY)&&q.result){data=JSON.parse(q.result);localStorage.setItem(KEY,q.result);renderAll()}db.close()}}}catch(e){}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$(b.dataset.tab).classList.remove('hidden');document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('secondary',x!==b));if(b.dataset.tab==='charts')drawChart()}));
+$('status').addEventListener('change',()=>{$('exerciseCard').classList.toggle('hidden',$('status').value==='استراحت')});
+$('addExercise').onclick=()=>{
+ const name=$('exerciseName').value.trim(),count=Math.max(1,Math.min(20,Number($('setCount').value)||1));
+ if(!name){alert('نام حرکت را وارد کن.');return}
+ draft.push({name,sets:Array.from({length:count},()=>({weight:'',reps:''}))});$('exerciseName').value='';renderDraft();
+};
+function renderDraft(){$('draftExercises').innerHTML=draft.map((e,i)=>`<div class="exercise"><div class="session-head"><b>${esc(e.name)}</b><button class="danger no-print" onclick="removeDraft(${i})">حذف حرکت</button></div>${e.sets.map((s,j)=>`<div class="setrow"><span>${j+1}</span><input aria-label="وزنه" type="number" min="0" step=".5" placeholder="وزنه kg" value="${esc(s.weight)}" onchange="draft[${i}].sets[${j}].weight=this.value"><input aria-label="تکرار" type="number" min="0" placeholder="تکرار" value="${esc(s.reps)}" onchange="draft[${i}].sets[${j}].reps=this.value"><span class="muted">ست</span></div>`).join('')}</div>`).join('')}
+window.removeDraft=i=>{draft.splice(i,1);renderDraft()};
+$('clearDraft').onclick=()=>{draft=[];$('sessionNote').value='';renderDraft()};
+$('saveSession').onclick=()=>{
+ const date=$('date').value;if(!date){alert('تاریخ را انتخاب کن.');return}
+ const status=$('status').value;if(status==='تمرین'&&!draft.length){alert('حداقل یک حرکت اضافه کن.');return}
+ data.push({id:Date.now(),date,status,note:$('sessionNote').value,exercises:status==='تمرین'?draft:[]});
+ data.sort((a,b)=>a.date.localeCompare(b.date));draft=[];$('sessionNote').value='';$('date').value=today();$('status').value='تمرین';$('exerciseCard').classList.remove('hidden');renderDraft();persist();alert('جلسه ذخیره شد.');
+};
+function renderHistory(){
+ const box=$('sessionList');if(!data.length){box.innerHTML='<p class="muted">هنوز جلسه‌ای ثبت نشده است.</p>';return}
+ box.innerHTML=[...data].sort((a,b)=>b.date.localeCompare(a.date)).map(s=>`<article class="session"><div class="session-head"><b>${esc(s.date)} <span class="pill">${esc(s.status)}</span></b><div class="no-print"><button class="secondary" onclick="editSession(${s.id})">ویرایش</button> <button class="danger" onclick="deleteSession(${s.id})">حذف</button></div></div>${s.note?`<p>${esc(s.note)}</p>`:''}${(s.exercises||[]).map(e=>`<div class="exercise"><b>${esc(e.name)}</b><div class="muted">${e.sets.map((x,i)=>`ست ${i+1}: ${esc(x.weight||0)} کیلو × ${esc(x.reps||0)} تکرار`).join(' | ')}</div></div>`).join('')}</article>`).join('');
+}
+window.deleteSession=id=>{if(confirm('این جلسه حذف شود؟')){data=data.filter(s=>s.id!==id);persist()}};
+window.editSession=id=>{
+ const s=data.find(x=>x.id===id);if(!s)return;
+ $('date').value=s.date;$('status').value=s.status;$('sessionNote').value=s.note||'';draft=JSON.parse(JSON.stringify(s.exercises||[]));data=data.filter(x=>x.id!==id);renderDraft();persist();
+ document.querySelector('[data-tab="entry"]').click();window.scrollTo(0,0);
+ alert('جلسه برای ویرایش به فرم منتقل شد. پس از اصلاح، دوباره ذخیره‌اش کن.');
+};
+function renderSelectors(){
+ const names=[...new Set(data.flatMap(s=>(s.exercises||[]).map(e=>e.name)))].sort();
+ $('exerciseNames').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
+ const sel=$('chartExercise'),old=sel.value;sel.innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join('');if(names.includes(old))sel.value=old;
+}
+function drawChart(){
+ const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);
+ const name=$('chartExercise').value;
+ const points=data.filter(s=>s.status==='تمرین').map(s=>({date:s.date,weight:Math.max(-1,...(s.exercises||[]).filter(e=>e.name===name).flatMap(e=>e.sets.map(x=>Number(x.weight)||0)))})).filter(p=>p.weight>=0);
+ if(!name||!points.length){ctx.fillStyle='#687386';ctx.font='18px Tahoma';ctx.textAlign='center';ctx.fillText('برای نمایش نمودار، ابتدا حرکت ثبت کن',w/2,h/2);$('chartSummary').textContent='';return}
+ const max=Math.max(1,...points.map(p=>p.weight)),left=55,bottom=215,top=25,right=675;ctx.strokeStyle='#dce2eb';ctx.lineWidth=1;
+ for(let i=0;i<=4;i++){let y=bottom-(bottom-top)*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillStyle='#687386';ctx.font='12px Tahoma';ctx.textAlign='right';ctx.fillText((max*i/4).toFixed(1),left-8,y+4)}
+ const step=points.length===1?0:(right-left)/(points.length-1);ctx.strokeStyle='#c18b20';ctx.lineWidth=3;ctx.beginPath();
+ points.forEach((p,i)=>{let x=left+i*step,y=bottom-(p.weight/max)*(bottom-top);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
+ points.forEach((p,i)=>{let x=left+i*step,y=bottom-(p.weight/max)*(bottom-top);ctx.fillStyle='#c18b20';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#273247';ctx.font='11px Tahoma';ctx.textAlign='center';ctx.fillText(p.weight+'kg',x,y-12);ctx.fillStyle='#687386';ctx.fillText(p.date.slice(5),x,bottom+20)});
+ const first=points[0].weight,last=points[points.length-1].weight;$('chartSummary').textContent=`اولین ثبت: ${first} کیلو | آخرین ثبت: ${last} کیلو | تغییر: ${(last-first)>0?'+':''}${last-first} کیلو`;
+}
+$('chartExercise').onchange=drawChart;
+function renderComparison(){
+ const opts=data.map(s=>`<option value="${s.id}">${esc(s.date)} - ${esc(s.status)}</option>`).join('');
+ $('compareA').innerHTML=opts;$('compareB').innerHTML=opts;
+ if(data.length>1){$('compareA').value=data[data.length-2].id;$('compareB').value=data[data.length-1].id}
+ showComparison();
+}
+function showComparison(){
+ const a=data.find(s=>s.id==$('compareA').value),b=data.find(s=>s.id==$('compareB').value);
+ if(!a||!b){$('comparisonResult').textContent='برای مقایسه، حداقل دو جلسه ثبت کن.';return}
+ const map=s=>Object.fromEntries((s.exercises||[]).map(e=>[e.name,e.sets]));
+ const ma=map(a),mb=map(b),names=[...new Set([...Object.keys(ma),...Object.keys(mb)])];
+ $('comparisonResult').innerHTML=`<b>${esc(a.date)} در برابر ${esc(b.date)}</b>`+names.map(n=>{
+ const max=x=>x&&x.length?Math.max(...x.map(z=>Number(z.weight)||0)):null;
+ const x=max(ma[n]),y=max(mb[n]),diff=x===null||y===null?'—':`${y-x>0?'+':''}${y-x} کیلو`;
+ return `<div class="exercise"><b>${esc(n)}</b><div class="muted">جلسه اول: ${x===null?'ندارد':x+' کیلو'} | جلسه دوم: ${y===null?'ندارد':y+' کیلو'} | تغییر: ${diff}</div></div>`;
+ }).join('')||'<p class="muted">حرکت مشترکی برای مقایسه وجود ندارد.</p>';
+}
+$('compareA').onchange=showComparison;$('compareB').onchange=showComparison;
+function renderAll(){renderHistory();renderSelectors();renderComparison();if(!$('charts').classList.contains('hidden'))drawChart()}
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),sessions:data},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gym-progress-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text()),items=Array.isArray(obj)?obj:obj.sessions;if(!Array.isArray(items))throw Error();if(confirm('اطلاعات فعلی با نسخه پشتیبان جایگزین شود؟')){data=items;persist();alert('بازیابی انجام شد.')}}catch(err){alert('فایل پشتیبان معتبر نیست.')}e.target.value=''};
+renderAll();renderDraft();
+</script>
+</body></html>
